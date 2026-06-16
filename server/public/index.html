@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ZombieCoder Dashboard</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #0d1117; color: #c9d1d9; padding: 20px; }
+h1 { color: #58a6ff; font-size: 24px; margin-bottom: 20px; display: flex; align-items: center; gap: 12px; }
+h1 small { font-size: 14px; color: #8b949e; font-weight: normal; }
+h2 { color: #58a6ff; font-size: 18px; margin-bottom: 12px; border-bottom: 1px solid #30363d; padding-bottom: 8px; }
+h3 { color: #f0f6fc; font-size: 14px; margin-bottom: 8px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(400px, 1fr)); gap: 16px; margin-bottom: 20px; }
+.card { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 16px; }
+.card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+.card-header h3 { margin: 0; }
+.status { font-size: 12px; padding: 3px 8px; border-radius: 12px; font-weight: 600; }
+.status.ok { background: #1b3a2a; color: #3fb950; }
+.status.error { background: #3a1b1b; color: #f85149; }
+.status.pending { background: #1b2a3a; color: #58a6ff; }
+.status.running { background: #3a2a1b; color: #d29922; }
+.input-group { display: flex; gap: 8px; margin-bottom: 8px; }
+.input-group input, .input-group select { flex: 1; padding: 8px 12px; border: 1px solid #30363d; border-radius: 6px; background: #0d1117; color: #c9d1d9; font-size: 13px; }
+.input-group input:focus, .input-group select:focus { outline: none; border-color: #58a6ff; }
+.input-group button { padding: 8px 16px; border: 1px solid #30363d; border-radius: 6px; background: #21262d; color: #c9d1d9; cursor: pointer; font-size: 13px; white-space: nowrap; }
+.input-group button:hover { background: #30363d; border-color: #8b949e; }
+.input-group button.primary { background: #238636; border-color: #2ea043; color: #fff; }
+.input-group button.primary:hover { background: #2ea043; }
+.input-group button.danger { background: #da3633; border-color: #f85149; color: #fff; }
+.input-group button.danger:hover { background: #f85149; }
+textarea { width: 100%; padding: 8px 12px; border: 1px solid #30363d; border-radius: 6px; background: #0d1117; color: #c9d1d9; font-size: 13px; font-family: 'Consolas', 'Courier New', monospace; resize: vertical; min-height: 60px; }
+textarea:focus { outline: none; border-color: #58a6ff; }
+.output { background: #0d1117; border: 1px solid #21262d; border-radius: 6px; padding: 12px; margin-top: 8px; font-size: 13px; font-family: 'Consolas', 'Courier New', monospace; max-height: 300px; overflow: auto; white-space: pre-wrap; word-break: break-all; }
+.output.success { border-color: #238636; }
+.output.error { border-color: #da3633; }
+.output .label { font-weight: 600; color: #8b949e; margin-bottom: 4px; }
+.log-container { max-height: 400px; overflow-y: auto; background: #0d1117; border: 1px solid #21262d; border-radius: 6px; padding: 8px; font-size: 12px; font-family: 'Consolas', 'Courier New', monospace; }
+.log-container .log-line { padding: 2px 4px; border-bottom: 1px solid #21262d; white-space: pre-wrap; }
+.log-container .log-line.error { color: #f85149; }
+.log-container .log-line.warn { color: #d29922; }
+.log-container .log-line.info { color: #c9d1d9; }
+.tabs { display: flex; gap: 4px; margin-bottom: 12px; flex-wrap: wrap; }
+.tab-btn { padding: 6px 14px; border: 1px solid #30363d; border-radius: 6px; background: transparent; color: #8b949e; cursor: pointer; font-size: 13px; }
+.tab-btn:hover { border-color: #58a6ff; color: #58a6ff; }
+.tab-btn.active { background: #1f6feb; border-color: #1f6feb; color: #fff; }
+.row { display: flex; gap: 12px; align-items: center; margin-bottom: 8px; flex-wrap: wrap; }
+.row label { font-size: 13px; color: #8b949e; min-width: 80px; }
+.copy-btn { font-size: 11px; padding: 2px 8px; border: 1px solid #30363d; border-radius: 4px; background: transparent; color: #8b949e; cursor: pointer; }
+.copy-btn:hover { border-color: #58a6ff; color: #58a6ff; }
+@media (max-width: 768px) { .grid { grid-template-columns: 1fr; } }
+#toast { position: fixed; bottom: 20px; right: 20px; background: #238636; color: #fff; padding: 10px 20px; border-radius: 6px; font-size: 13px; display: none; z-index: 9999; }
+#toast.error { background: #da3633; }
+#toast.show { display: block; animation: fadeInOut 2s ease; }
+@keyframes fadeInOut { 0% { opacity: 0; transform: translateY(10px); } 10% { opacity: 1; transform: translateY(0); } 90% { opacity: 1; } 100% { opacity: 0; transform: translateY(-10px); } }
+</style>
+</head>
+<body>
+
+<h1>
+  <span>&#9762;</span> ZombieCoder Agent Workstation
+  <small>v2.0 &middot; Port 15600</small>
+</h1>
+
+<div class="tabs" id="tabBar"></div>
+
+<div id="tabContent"></div>
+
+<div id="toast"></div>
+
+<script src="/dashboard/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,338 @@
+/**
+ * ZombieCoder Agent Workstation — Server Entry Point
+ *
+ * Port: 15600
+ * Organized: server/ folder
+ * Principle: Server calls providers via interface, does NOT embed them
+ * Logging: every request logged (who, when, how, what, duration, IP)
+ * Dashboard: /dashboard — browser-based test UI
+ */
+
+import * as http from "http";
+import * as fs from "fs";
+import * as path from "path";
+
+// ============================================================
+// Load .env
+// ============================================================
+const envPath = path.join(__dirname, "..", ".env");
+if (fs.existsSync(envPath)) {
+  for (const line of fs.readFileSync(envPath, "utf-8").split("\n")) {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith("#")) continue;
+    const eq = trimmed.indexOf("=");
+    if (eq > 0) {
+      process.env[trimmed.substring(0, eq).trim()] = trimmed.substring(eq + 1).trim();
+    }
+  }
+}
+
+// ============================================================
+// Logger
+// ============================================================
+import { info, error as logError, getRecentLogs } from "./logger";
+
+// ============================================================
+// Providers (called via interface, NOT embedded)
+// ============================================================
+import { OpenCodeProvider } from "../src/providers/opencode-provider";
+import { OllamaProvider } from "../src/providers/ollama-provider";
+import { ProviderRegistry } from "../src/providers/provider-registry";
+
+// ============================================================
+// Tools
+// ============================================================
+import { ToolRegistry } from "../src/tools/tool-registry";
+import { ListDirectoryTool, ReadFileTool, WriteFileTool, SearchInFileTool } from "../src/tools/filesystem";
+import { RequestsGetTool, RequestsPostTool } from "../src/tools/http";
+import { WebBaseLoader, HtmlToTextTool } from "../src/tools/web";
+import { DuckDuckGoSearchTool } from "../src/tools/search";
+
+// ============================================================
+// Agent & Supervisor
+// ============================================================
+import { AgentExecutor } from "../src/agent";
+import { SupervisorAgent } from "../src/supervisor";
+
+// ============================================================
+// Routes
+// ============================================================
+import { createApiRouter } from "./routes/api";
+
+// ============================================================
+// Config
+// ============================================================
+const PORT = parseInt(process.env.PORT || "15600", 10);
+const HOST = process.env.HOST || "0.0.0.0";
+const PUBLIC_DIR = path.join(__dirname, "public");
+
+// ============================================================
+// Initialize Providers (SERVER CALLS VIA INTERFACE, DOES NOT EMBED)
+// ============================================================
+const providerRegistry = new ProviderRegistry();
+
+const opencodeProvider = new OpenCodeProvider({
+  name: "opencode",
+  apiBase: process.env.OPENCODE_API_BASE || "https://opencode.ai/zen/v1",
+  apiKey: process.env.OPENCODE_API_KEY || "",
+  defaultModel: "mimo-v2.5-free",
+});
+
+const ollamaProvider = new OllamaProvider({
+  name: "ollama",
+  apiBase: process.env.OLLAMA_BASE_URL || "http://127.0.0.1:5010",
+  apiKey: process.env.OLLAMA_API_KEY || "local-bypass",
+  defaultModel: process.env.OLLAMA_MODEL || "qwen2.5-coder:3b",
+});
+
+providerRegistry.register(opencodeProvider, 10);
+providerRegistry.register(ollamaProvider, 5);
+
+// ============================================================
+// Initialize Tools
+// ============================================================
+const toolRegistry = new ToolRegistry();
+toolRegistry.register(new ListDirectoryTool());
+toolRegistry.register(new ReadFileTool());
+toolRegistry.register(new WriteFileTool());
+toolRegistry.register(new SearchInFileTool());
+toolRegistry.register(new RequestsGetTool());
+toolRegistry.register(new RequestsPostTool());
+toolRegistry.register(new WebBaseLoader());
+toolRegistry.register(new HtmlToTextTool());
+toolRegistry.register(new DuckDuckGoSearchTool());
+
+// ============================================================
+// Initialize Agents
+// ============================================================
+const agents = {
+  architect: new AgentExecutor({
+    name: "SolutionArchitectAgent",
+    systemPrompt: `You are a senior technical architect.
+Analyze requirements and provide structured architectural solutions.
+Use tools when you need to read files or search for information.`,
+    tools: toolRegistry,
+    maxIterations: 5,
+  }),
+
+  developer: new AgentExecutor({
+    name: "DevelopmentEngineerAgent",
+    systemPrompt: `You are a senior software engineer.
+Help with feature development, bug fixing, code review, and refactoring.
+Use tools to read/write files when needed.`,
+    tools: toolRegistry,
+    maxIterations: 5,
+  }),
+
+  qa: new AgentExecutor({
+    name: "QualityAssuranceAgent",
+    systemPrompt: `You are a QA specialist.
+Help with test planning, test case generation, and defect analysis.
+Be thorough and evidence-based.`,
+    tools: toolRegistry,
+    maxIterations: 5,
+  }),
+
+  docs: new AgentExecutor({
+    name: "DocumentationAgent",
+    systemPrompt: `You are a technical documentation specialist.
+Help with API docs, user guides, and architecture docs.
+Use tools to read files for documentation.`,
+    tools: toolRegistry,
+    maxIterations: 3,
+  }),
+
+  ops: new AgentExecutor({
+    name: "OperationsAgent",
+    systemPrompt: `You are a DevOps specialist.
+Help with deployment planning, monitoring, and incident response.
+Use tools to check system status.`,
+    tools: toolRegistry,
+    maxIterations: 3,
+  }),
+};
+
+// ============================================================
+// Supervisor
+// ============================================================
+const supervisor = new SupervisorAgent();
+for (const name of Object.keys(agents)) {
+  supervisor.registerAgent({
+    name,
+    systemPrompt: "",
+    description: `${name} agent`,
+    tools: toolRegistry,
+    maxIterations: 3,
+  });
+}
+
+// ============================================================
+// API Router
+// ============================================================
+const apiRouter = createApiRouter({
+  providerRegistry,
+  toolRegistry,
+  agents,
+  supervisor,
+  opencodeProvider,
+  ollamaProvider,
+});
+
+// ============================================================
+// MIME types for static files
+// ============================================================
+const MIME: Record<string, string> = {
+  ".html": "text/html; charset=utf-8",
+  ".js": "application/javascript; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+  ".json": "application/json",
+  ".png": "image/png",
+  ".ico": "image/x-icon",
+  ".svg": "image/svg+xml",
+};
+
+// ============================================================
+// Request Handler
+// ============================================================
+async function handleRequest(req: http.IncomingMessage, res: http.ServerResponse): Promise<void> {
+  const url = new URL(req.url || "/", `http://${req.headers.host}`);
+  const pathname = url.pathname;
+
+  res.setHeader("Access-Control-Allow-Origin", "*");
+  res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+
+  if (req.method === "OPTIONS") {
+    res.writeHead(200);
+    res.end();
+    return;
+  }
+
+  const startTime = Date.now();
+  const clientIp = (req.headers["x-forwarded-for"] || req.socket.remoteAddress || "unknown") as string;
+
+  try {
+    // ============ HEALTH ============
+    if (pathname === "/health" || pathname === "/") {
+      const response = {
+        status: "ok",
+        name: "ZombieCoder Agent Workstation",
+        version: "2.0.0",
+        uptime: process.uptime(),
+        providers: providerRegistry.list(),
+        tools: toolRegistry.list().map((t) => t.name),
+        agents: Object.keys(agents),
+        dashboard: "/dashboard",
+        logs: "/api/logs",
+      };
+      json(res, 200, response);
+      info(req.method || "GET", pathname, 200, Date.now() - startTime, clientIp);
+      return;
+    }
+
+    // ============ API ROUTES ============
+    if (pathname.startsWith("/api/")) {
+      await apiRouter(req, res);
+      info(req.method || "GET", pathname, res.statusCode || 200, Date.now() - startTime, clientIp);
+      return;
+    }
+
+    // ============ DASHBOARD ============
+    if (pathname === "/dashboard" || pathname.startsWith("/dashboard/")) {
+      await serveStatic(req, res, PUBLIC_DIR);
+      info(req.method || "GET", pathname, res.statusCode || 200, Date.now() - startTime, clientIp);
+      return;
+    }
+
+    // ============ STATIC FILES ============
+    await serveStatic(req, res, PUBLIC_DIR);
+    info(req.method || "GET", pathname, res.statusCode || 200, Date.now() - startTime, clientIp);
+
+  } catch (err) {
+    const duration = Date.now() - startTime;
+    logError(req.method || "GET", pathname, 500, duration, clientIp, err instanceof Error ? err.message : String(err));
+    json(res, 500, { error: err instanceof Error ? err.message : "Internal error" });
+  }
+}
+
+// ============================================================
+// Static File Server
+// ============================================================
+async function serveStatic(req: http.IncomingMessage, res: http.ServerResponse, baseDir: string): Promise<void> {
+  const url = new URL(req.url || "/", `http://${req.headers.host}`);
+  let filePath = path.join(baseDir, url.pathname === "/dashboard" ? "index.html" : url.pathname === "/" ? "index.html" : url.pathname);
+
+  // Security: prevent directory traversal
+  const resolvedPath = path.resolve(filePath);
+  if (!resolvedPath.startsWith(baseDir)) {
+    res.writeHead(403);
+    res.end("Forbidden");
+    return;
+  }
+
+  try {
+    const stat = await fs.promises.stat(filePath);
+    if (stat.isDirectory()) {
+      filePath = path.join(filePath, "index.html");
+      await fs.promises.stat(filePath);
+    }
+
+    const ext = path.extname(filePath).toLowerCase();
+    const contentType = MIME[ext] || "application/octet-stream";
+    const content = await fs.promises.readFile(filePath);
+
+    res.writeHead(200, { "Content-Type": contentType });
+    res.end(content);
+  } catch {
+    res.writeHead(404);
+    res.end("Not Found");
+  }
+}
+
+// ============================================================
+// Helpers
+// ============================================================
+function json(res: http.ServerResponse, status: number, data: unknown) {
+  res.writeHead(status, { "Content-Type": "application/json" });
+  res.end(JSON.stringify(data, null, 2));
+}
+
+// ============================================================
+// Start Server
+// ============================================================
+const server = http.createServer(handleRequest);
+
+server.listen(PORT, HOST, () => {
+  const banner = `
+╔══════════════════════════════════════════════════════════════╗
+║              ZombieCoder Agent Workstation v2.0              ║
+╠══════════════════════════════════════════════════════════════╣
+║  Server:      http://${HOST}:${PORT}                              ║
+║  Dashboard:   http://localhost:${PORT}/dashboard                  ║
+║  Health:      http://localhost:${PORT}/health                     ║
+║  API Test:    http://localhost:${PORT}/api/test                   ║
+║  Logs:        http://localhost:${PORT}/api/logs                   ║
+║                                                                    ║
+║  Endpoints:                                                        ║
+║    GET  /api/providers       - List providers                      ║
+║    POST /api/providers/test  - Test a provider                     ║
+║    GET  /api/tools           - List tools                          ║
+║    POST /api/tools/execute   - Execute a tool                      ║
+║    GET  /api/agents          - List agents                         ║
+║    POST /api/chat            - Chat with an agent                  ║
+║    POST /api/supervisor      - Delegate to supervisor              ║
+║    POST /api/parsers         - Test parsers                        ║
+║    POST /api/memory          - Test memory                         ║
+║    GET  /api/logs            - View logs                           ║
+║    GET  /api/test            - Run system tests                    ║
+║                                                                    ║
+║  Providers: ${providerRegistry.list().join(", ")}                    ║
+║  Tools: ${toolRegistry.list().length} registered                                  ║
+║  Agents: ${Object.keys(agents).join(", ")}                                         ║
+╚══════════════════════════════════════════════════════════════════╝
+  `;
+  console.log(banner);
+
+  // Log startup
+  info("SYSTEM", "startup", 0, 0, "127.0.0.1", `Server started on port ${PORT}`);
+});

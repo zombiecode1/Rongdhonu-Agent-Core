@@ -1,0 +1,146 @@
+{
+  "project": {
+    "name": "ZombieCoder Agent Workstation",
+    "codename": "Rongdhonu Agent Core",
+    "version": "2.0.0",
+    "description": "Multi-agent AI workstation with provider abstraction, tool execution, memory systems, and supervisor-based orchestration",
+    "owner": "Sahon Srabon",
+    "organization": "Developer Zone",
+    "location": "Dhaka, Bangladesh",
+    "contact": {
+      "email": "infi@zombiecoder.my.id",
+      "website": "https://zombiecoder.my.id/"
+    },
+    "license": "Proprietary"
+  },
+  "architecture": {
+    "pattern": "Multi-Agent ReAct Loop",
+    "server": "Pure Node.js HTTP (no Express)",
+    "lang": "TypeScript",
+    "ports": [15600],
+    "key_components": [
+      "server/index.ts — HTTP server, static files, agent init",
+      "server/logger.ts — Structured logging (file + console)",
+      "server/routes/api.ts — All API route handlers",
+      "src/llm-interface/provider.ts — LLMProvider interface",
+      "src/providers/ — Provider implementations (OpenCode, Ollama, Google)",
+      "src/providers/provider-registry.ts — Priority-based provider registry",
+      "src/tools/ — BaseTool + ToolRegistry + 9 tool implementations",
+      "src/agent/agent-executor.ts — ReAct agent loop",
+      "src/supervisor/supervisor.ts — Multi-agent coordinator",
+      "src/memory/memory.ts — 3 memory implementations",
+      "src/parsers/parsers.ts — 5 output parsers"
+    ]
+  },
+  "agents": {
+    "architect": {
+      "class": "SolutionArchitectAgent",
+      "maxIterations": 5,
+      "role": "System design, architecture reviews, technology decisions"
+    },
+    "developer": {
+      "class": "DevelopmentEngineerAgent",
+      "maxIterations": 5,
+      "role": "Coding, debugging, refactoring, code review"
+    },
+    "qa": {
+      "class": "QualityAssuranceAgent",
+      "maxIterations": 5,
+      "role": "Test planning, bug reports, edge case analysis"
+    },
+    "docs": {
+      "class": "DocumentationAgent",
+      "maxIterations": 3,
+      "role": "API docs, user guides, README files"
+    },
+    "ops": {
+      "class": "OperationsAgent",
+      "maxIterations": 3,
+      "role": "Deployment, monitoring, CI/CD, incident response"
+    }
+  },
+  "providers": {
+    "opencode": {
+      "apiBase": "https://opencode.ai/zen/v1",
+      "defaultModel": "mimo-v2.5-free",
+      "priority": 10
+    },
+    "ollama": {
+      "apiBase": "http://127.0.0.1:5010",
+      "defaultModel": "qwen2.5-coder:3b",
+      "priority": 5,
+      "local": true
+    },
+    "google": {
+      "implemented": true,
+      "registered": false,
+      "note": "GoogleProvider class exists but not registered in server"
+    }
+  },
+  "tools": {
+    "filesystem": ["list_directory", "read_file", "write_file", "search_in_file"],
+    "http": ["requests_get", "requests_post"],
+    "web": ["web_base_loader", "html_to_text"],
+    "search": ["duckduckgo_search"],
+    "sql": {
+      "implemented": true,
+      "registered": false,
+      "note": "SQLTool classes exist but not registered in server"
+    },
+    "total_registered": 9,
+    "total_implemented": 11
+  },
+  "memory_systems": {
+    "buffer_memory": "Full conversation with optional cap",
+    "buffer_window_memory": "Sliding window (last N messages)",
+    "summary_memory": "Summary + recent messages hybrid",
+    "api_endpoint": "POST /api/memory"
+  },
+  "parsers": {
+    "implemented": ["string", "json", "list", "boolean", "number"],
+    "api_endpoint": "POST /api/parsers"
+  },
+  "bugs_fixed": [
+    {
+      "file": "server/routes/api.ts",
+      "issue": "ParseResult has no 'success' or 'error' properties",
+      "fix": "Changed to try/catch based success: true/false response",
+      "date": "2026-06-16"
+    },
+    {
+      "file": "server/routes/api.ts",
+      "issue": "Request field mismatch: body.parser vs body.parserType",
+      "fix": "Accept both 'parser' and 'parserType' fields",
+      "date": "2026-06-16"
+    },
+    {
+      "file": "server/index.ts",
+      "issue": "Directory traversal possible in serveStatic",
+      "fix": "Added path.resolve() before startsWith check",
+      "date": "2026-06-16"
+    },
+    {
+      "file": ".gitignore",
+      "issue": "No .gitignore — .env with API keys exposed",
+      "fix": "Created .gitignore excluding .env, node_modules, dist, logs",
+      "date": "2026-06-16"
+    }
+  ],
+  "documentation": {
+    "ARCHITECTURE.md": "Full system architecture and design",
+    "API.md": "Complete API reference with examples",
+    "AGENTS.md": "Agent system, prompts, and supervisor docs",
+    "DEVELOPER.md": "Setup guide, project structure, contribution",
+    "MEMORY_PARSERS.md": "Memory and parser system docs"
+  },
+  "next_steps": [
+    "Add proper agent personas with Bengali system prompts",
+    "Create ResponseNormalizer for OpenAI-compatible output formatting",
+    "Write Jest unit tests for all components",
+    "Register SQL tools in server",
+    "Register Google provider in server",
+    "Create agent prompt configuration files (JSON)",
+    "Add session management for multi-user support"
+  ],
+  "last_updated": "2026-06-16T01:33:00.000Z"
+}

@@ -1,0 +1,630 @@
+{
+  "extraction_summary": {
+    "total_patterns_found": 120,
+    "categories_scanned": 6,
+    "avg_relevance": 0.7316666666666668
+  },
+  "recommendations": [
+    "Add tool execution loop to agent (currently missing)",
+    "Implement memory persistence (currently in-memory only)",
+    "Add streaming support to all agent methods",
+    "Create proper error handling chain with retries",
+    "Add vector store integration for RAG support",
+    "Implement proper output parsers",
+    "Add callback/logging system"
+  ],
+  "categories": {
+    "agent": [
+      {
+        "file": "/home/sahon/Desktop/langchainjs-main/libs/langchain-classic/src/agents/agent.ts",
+        "lines": "290-324",
+        "relevance": 0.9500000000000001
+      },
+      {
+        "file": "/home/sahon/Desktop/langchainjs-main/libs/langchain-classic/src/agents/agent.ts",
+        "lines": "107-141",
+        "relevance": 0.8500000000000001
+      },
+      {
+        "file": "/home/sahon/Desktop/langchainjs-main/libs/langchain-classic/src/agents/agent.ts",
+        "lines": "134-168",
+        "relevance": 0.8500000000000001
+      },
+      {
+        "file": "/home/sahon/Desktop/langchainjs-main/libs/langchain-classic/src/agents/agent.ts",
+        "lines": "189-223",
+        "relevance": 0.8500000000000001
+      },
+      {
+        "file": "/home/sahon/Desktop/langchainjs-main/libs/langchain-classic/src/agents/agent.ts",
+        "lines": "193-227",
+        "relevance": 0.8500000000000001
+      },
+      {
+        "file": "/home/sahon/Desktop/langchainjs-main/libs/langchain-classic/src/agents/agent.ts",
+        "lines": "199-233",
+        "relevance": 0.8500000000000001
+      },
+      {
+        "file": "/home/sahon/Desktop/langchainjs-main/libs/langchain-classic/src/agents/agent.ts",
+        "lines": "200-234",
+        "relevance": 0.8500000000000001
+      },
+      {
+        "file": "/home/sahon/Desktop/langchainjs-main/libs/langchain-classic/src/agents/agent.ts",
+        "lines": "209-243",
+        "relevance": 0.8500000000000001
+      },
+      {
+        "file": "/home/sahon/Desktop/langchainjs-main/libs/langchain-classic/src/agents/executor.ts",
+        "lines": "290-324",
+        "relevance": 0.8500000000000001
+      },
+      {
+        "file": "/home/sahon/Desktop/langchainjs-main/libs/langchain-classic/src/agents/agent.ts",
+        "lines": "366-400",
+        "relevance": 0.75
+      },
+      {
+        "file": "/home/sahon/Desktop/langchainjs-main/libs/langchain-classic/src/agents/agent.ts",
+        "lines": "406-440",
+        "relevance": 0.75
+      },
+      {
+        "file": "/home/sahon/Desktop/langchainjs-main/libs/langchain-classic/src/agents/chat/outputParser.ts",
+        "lines": "28-62",
+        "relevance": 0.75
+      },
+      {
+        "file": "/home/sahon/Desktop/langchainjs-main/libs/langchain-classic/src/agents/react/output_parser.ts",
+        "lines": "36-70",
+        "relevance": 0.75
+      },
+      {
+        "file": "/home/sahon/Desktop/langchainjs-main/libs/langchain-classic/src/agents/react/index.ts",
+        "lines": "7-41",
+        "relevance": 0.7000000000000001
+      },
+      {
+        "file": "/home/sahon/Desktop/langchainjs-main/libs/langchain-classic/src/agents/openai_tools/index.ts",
+        "lines": "100-134",
+        "relevance": 0.7
+      },
+      {
+        "file": "/home/sahon/Desktop/langchainjs-main/libs/langchain-classic/src/agents/openai_functions/index.ts",
+        "lines": "326-360",
+        "relevance": 0.7
+      },
+      {
+        "file": "/home/sahon/Desktop/langchainjs-main/libs/langchain-classic/src/agents/tool_calling/index.ts",
+        "lines": "90-124",
+        "relevance": 0.6
+      },
+      {
+        "file": "/home/sahon/Desktop/langchainjs-main/libs/langchain-classic/src/agents/executor.ts",
+        "lines": "335-369",
+        "relevance": 0.5499999999999999
+      },
+      {
+        "file": "/home/sahon/Desktop/langchainjs-main/libs/langchain-classic/src/agents/openai_tools/index.ts",
+        "lines": "11-45",
+        "relevance": 0.5
+      },
+      {
+        "file": "/home/sahon/Desktop/langchainjs-main/libs/langchain-classic/src/agents/openai_tools/index.ts",
+        "lines": "119-142",
+        "relevance": 0.5
+      }
+    ],
+    "tools": [
+      {
+        "file": "/home/sahon/Desktop/langchainjs-main/libs/langchain-classic/src/tools/json.ts",
+        "lines": "83-117",
+        "relevance": 0.65
+      },
+      {
+        "file": "/home/sahon/Desktop/langchainjs-main/libs/langchain-classic/src/tools/json.ts",
+        "lines": "124-153",
+        "relevance": 0.65
+      },
+      {
+        "file": "/home/sahon/Desktop/langchainjs-main/libs/langchain-classic/src/tools/requests.ts",
+        "lines": "6-40",
+        "relevance": 0.65
+      },
+      {
+        "file": "/home/sahon/Desktop/langchainjs-main/libs/langchain-classic/src/tools/chain.ts",
+        "lines": "14-35",
+        "relevance": 0.65
+      },
+      {
+        "file": "/home/sahon/Desktop/langchainjs-main/libs/langchain-classic/src/tools/sql.ts",
+        "lines": "7-41",
+        "relevance": 0.65
+      },
+      {
+        "file": "/home/sahon/Desktop/langchainjs-main/libs/langchain-classic/src/tools/sql.ts",
+        "lines": "17-51",
+        "relevance": 0.65
+      },
+      {
+        "file": "/home/sahon/Desktop/langchainjs-main/libs/langchain-classic/src/tools/sql.ts",
+        "lines": "52-86",
+        "relevance": 0.65
+      },
+      {
+        "file": "/home/sahon/Desktop/langchainjs-main/libs/langchain-classic/src/tools/sql.ts",
+        "lines": "88-122",
+        "relevance": 0.65
+      },
+      {
+        "file": "/home/sahon/Desktop/langchainjs-main/libs/langchain-classic/src/tools/fs.ts",
+        "lines": "17-51",
+        "relevance": 0.65
+      },
+      {
+        "file": "/home/sahon/Desktop/langchainjs-main/libs/langchain-classic/src/tools/fs.ts",
+        "lines": "58-87",
+        "relevance": 0.65
+      },
+      {
+        "file": "/home/sahon/Desktop/langchainjs-main/libs/langchain-core/src/tools/index.ts",
+        "lines": "467-501",
+        "relevance": 0.65
+      },
+      {
+        "file": "/home/sahon/Desktop/langchainjs-main/libs/langchain-classic/src/tools/sql.ts",
+        "lines": "144-178",
+        "relevance": 0.55
+      },
+      {
+        "file": "/home/sahon/Desktop/langchainjs-main/libs/langchain-classic/src/tools/vectorstore.ts",
+        "lines": "4-38",
+        "relevance": 0.55
+      },
+      {
+        "file": "/home/sahon/Desktop/langchainjs-main/libs/langchain-classic/src/tools/vectorstore.ts",
+        "lines": "14-48",
+        "relevance": 0.55
+      },
+      {
+        "file": "/home/sahon/Desktop/langchainjs-main/libs/langchain-classic/src/tools/requests.ts",
+        "lines": "16-50",
+        "relevance": 0.5499999999999999
+      },
+      {
+        "file": "/home/sahon/Desktop/langchainjs-main/libs/langchain-classic/src/tools/requests.ts",
+        "lines": "53-87",
+        "relevance": 0.5499999999999999
+      },
+      {
+        "file": "/home/sahon/Desktop/langchainjs-main/libs/langchain/src/tools/headless.ts",
+        "lines": "153-187",
+        "relevance": 0.5
+      },
+      {
+        "file": "/home/sahon/Desktop/langchainjs-main/libs/langchain/src/tools/headless.ts",
+        "lines": "172-206",
+        "relevance": 0.5
+      },
+      {
+        "file": "/home/sahon/Desktop/langchainjs-main/libs/langchain-core/src/tools/types.ts",
+        "lines": "495-529",
+        "relevance": 0.5
+      },
+      {
+        "file": "/home/sahon/Desktop/langchainjs-main/libs/langchain-classic/src/tools/webbrowser.ts",
+        "lines": "193-227",
+        "relevance": 0.44999999999999996
+      }
+    ],
+    "memory": [
+      {
+        "file": "/home/sahon/Desktop/langchainjs-main/libs/langchain-classic/src/memory/summary_buffer.ts",
+        "lines": "54-88",
+        "relevance": 1.0
+      },
+      {
+        "file": "/home/sahon/Desktop/langchainjs-main/libs/langchain-classic/src/memory/summary_buffer.ts",
+        "lines": "56-90",
+        "relevance": 1.0
+      },
+      {
+        "file": "/home/sahon/Desktop/langchainjs-main/libs/langchain-classic/src/memory/buffer_token_memory.ts",
+        "lines": "29-63",
+        "relevance": 0.8500000000000001
+      },
+      {
+        "file": "/home/sahon/Desktop/langchainjs-main/libs/langchain-classic/src/memory/buffer_token_memory.ts",
+        "lines": "32-66",
+        "relevance": 0.8500000000000001
+      },
+      {
+        "file": "/home/sahon/Desktop/langchainjs-main/libs/langchain-classic/src/memory/summary.ts",
+        "lines": "122-156",
+        "relevance": 0.85
+      },
+      {
+        "file": "/home/sahon/Desktop/langchainjs-main/libs/langchain-classic/src/memory/buffer_token_memory.ts",
+        "lines": "9-43",
+        "relevance": 0.75
+      },
+      {
+        "file": "/home/sahon/Desktop/langchainjs-main/libs/langchain-classic/src/memory/buffer_token_memory.ts",
+        "lines": "47-81",
+        "relevance": 0.75
+      },
+      {
+        "file": "/home/sahon/Desktop/langchainjs-main/libs/langchain-classic/src/memory/summary.ts",
+        "lines": "36-70",
+        "relevance": 0.75
+      },
+      {
+        "file": "/home/sahon/Desktop/langchainjs-main/libs/langchain-classic/src/memory/chat_memory.ts",
+        "lines": "24-58",
+        "relevance": 0.75
+      },
+      {
+        "file": "/home/sahon/Desktop/langchainjs-main/libs/langchain-classic/src/memory/chat_memory.ts",
+        "lines": "25-59",
+        "relevance": 0.75
+      },
+      {
+        "file": "/home/sahon/Desktop/langchainjs-main/libs/langchain-classic/src/memory/buffer_memory.ts",
+        "lines": "45-79",
+        "relevance": 0.75
+      },
+      {
+        "file": "/home/sahon/Desktop/langchainjs-main/libs/langchain-classic/src/memory/buffer_token_memory.ts",
+        "lines": "61-95",
+        "relevance": 0.7000000000000001
+      },
+      {
+        "file": "/home/sahon/Desktop/langchainjs-main/libs/langchain-classic/src/memory/summary_buffer.ts",
+        "lines": "9-43",
+        "relevance": 0.7000000000000001
+      },
+      {
+        "file": "/home/sahon/Desktop/langchainjs-main/libs/langchain-classic/src/memory/summary_buffer.ts",
+        "lines": "11-45",
+        "relevance": 0.7000000000000001
+      },
+      {
+        "file": "/home/sahon/Desktop/langchainjs-main/libs/langchain-classic/src/memory/summary_buffer.ts",
+        "lines": "62-96",
+        "relevance": 0.7000000000000001
+      },
+      {
+        "file": "/home/sahon/Desktop/langchainjs-main/libs/langchain-classic/src/memory/buffer_memory.ts",
+        "lines": "52-86",
+        "relevance": 0.7000000000000001
+      },
+      {
+        "file": "/home/sahon/Desktop/langchainjs-main/libs/langchain-classic/src/memory/entity_memory.ts",
+        "lines": "66-100",
+        "relevance": 0.65
+      },
+      {
+        "file": "/home/sahon/Desktop/langchainjs-main/libs/langchain-classic/src/memory/buffer_token_memory.ts",
+        "lines": "49-83",
+        "relevance": 0.65
+      },
+      {
+        "file": "/home/sahon/Desktop/langchainjs-main/libs/langchain-classic/src/memory/buffer_memory.ts",
+        "lines": "1-35",
+        "relevance": 0.65
+      },
+      {
+        "file": "/home/sahon/Desktop/langchainjs-main/libs/langchain-classic/src/memory/buffer_memory.ts",
+        "lines": "3-37",
+        "relevance": 0.65
+      }
+    ],
+    "chains": [
+      {
+        "file": "/home/sahon/Desktop/langchainjs-main/libs/langchain-classic/src/chains/api/api_chain.ts",
+        "lines": "38-72",
+        "relevance": 0.9500000000000001
+      },
+      {
+        "file": "/home/sahon/Desktop/langchainjs-main/libs/langchain-classic/src/chains/router/llm_router.ts",
+        "lines": "18-52",
+        "relevance": 0.9500000000000001
+      },
+      {
+        "file": "/home/sahon/Desktop/langchainjs-main/libs/langchain-classic/src/chains/router/llm_router.ts",
+        "lines": "28-62",
+        "relevance": 0.9500000000000001
+      },
+      {
+        "file": "/home/sahon/Desktop/langchainjs-main/libs/langchain-classic/src/chains/llm_chain.ts",
+        "lines": "79-113",
+        "relevance": 0.8500000000000001
+      },
+      {
+        "file": "/home/sahon/Desktop/langchainjs-main/libs/langchain-classic/src/chains/llm_chain.ts",
+        "lines": "84-118",
+        "relevance": 0.8500000000000001
+      },
+      {
+        "file": "/home/sahon/Desktop/langchainjs-main/libs/langchain-classic/src/chains/conversational_retrieval_chain.ts",
+        "lines": "4-38",
+        "relevance": 0.8500000000000001
+      },
+      {
+        "file": "/home/sahon/Desktop/langchainjs-main/libs/langchain-classic/src/chains/router/multi_route.ts",
+        "lines": "39-73",
+        "relevance": 0.85
+      },
+      {
+        "file": "/home/sahon/Desktop/langchainjs-main/libs/langchain-classic/src/chains/router/multi_route.ts",
+        "lines": "58-92",
+        "relevance": 0.85
+      },
+      {
+        "file": "/home/sahon/Desktop/langchainjs-main/libs/langchain-classic/src/chains/chat_vector_db_chain.ts",
+        "lines": "61-95",
+        "relevance": 0.7999999999999999
+      },
+      {
+        "file": "/home/sahon/Desktop/langchainjs-main/libs/langchain-classic/src/chains/sequential_chain.ts",
+        "lines": "47-81",
+        "relevance": 0.75
+      },
+      {
+        "file": "/home/sahon/Desktop/langchainjs-main/libs/langchain-classic/src/chains/sequential_chain.ts",
+        "lines": "49-83",
+        "relevance": 0.75
+      },
+      {
+        "file": "/home/sahon/Desktop/langchainjs-main/libs/langchain-classic/src/chains/sequential_chain.ts",
+        "lines": "54-88",
+        "relevance": 0.75
+      },
+      {
+        "file": "/home/sahon/Desktop/langchainjs-main/libs/langchain-classic/src/chains/openai_moderation.ts",
+        "lines": "43-77",
+        "relevance": 0.75
+      },
+      {
+        "file": "/home/sahon/Desktop/langchainjs-main/libs/langchain-classic/src/chains/openai_functions/openapi.ts",
+        "lines": "429-463",
+        "relevance": 0.75
+      },
+      {
+        "file": "/home/sahon/Desktop/langchainjs-main/libs/langchain-classic/src/chains/api/api_chain.ts",
+        "lines": "13-47",
+        "relevance": 0.75
+      },
+      {
+        "file": "/home/sahon/Desktop/langchainjs-main/libs/langchain-classic/src/chains/api/api_chain.ts",
+        "lines": "14-48",
+        "relevance": 0.75
+      },
+      {
+        "file": "/home/sahon/Desktop/langchainjs-main/libs/langchain-classic/src/chains/api/api_chain.ts",
+        "lines": "35-69",
+        "relevance": 0.75
+      },
+      {
+        "file": "/home/sahon/Desktop/langchainjs-main/libs/langchain-classic/src/chains/api/api_chain.ts",
+        "lines": "36-70",
+        "relevance": 0.75
+      },
+      {
+        "file": "/home/sahon/Desktop/langchainjs-main/libs/langchain-classic/src/chains/router/llm_router.ts",
+        "lines": "1-34",
+        "relevance": 0.75
+      },
+      {
+        "file": "/home/sahon/Desktop/langchainjs-main/libs/langchain-classic/src/chains/chat_vector_db_chain.ts",
+        "lines": "3-37",
+        "relevance": 0.7000000000000001
+      }
+    ],
+    "prompts": [
+      {
+        "file": "/home/sahon/Desktop/langchainjs-main/libs/langchain-core/src/prompts/chat.ts",
+        "lines": "896-930",
+        "relevance": 0.95
+      },
+      {
+        "file": "/home/sahon/Desktop/langchainjs-main/libs/langchain-core/src/prompts/chat.ts",
+        "lines": "897-931",
+        "relevance": 0.95
+      },
+      {
+        "file": "/home/sahon/Desktop/langchainjs-main/libs/langchain-core/src/prompts/chat.ts",
+        "lines": "898-932",
+        "relevance": 0.95
+      },
+      {
+        "file": "/home/sahon/Desktop/langchainjs-main/libs/langchain-core/src/prompts/chat.ts",
+        "lines": "900-934",
+        "relevance": 0.95
+      },
+      {
+        "file": "/home/sahon/Desktop/langchainjs-main/libs/langchain-core/src/prompts/chat.ts",
+        "lines": "905-939",
+        "relevance": 0.95
+      },
+      {
+        "file": "/home/sahon/Desktop/langchainjs-main/libs/langchain-core/src/prompts/chat.ts",
+        "lines": "690-724",
+        "relevance": 0.8500000000000001
+      },
+      {
+        "file": "/home/sahon/Desktop/langchainjs-main/libs/langchain-core/src/prompts/chat.ts",
+        "lines": "693-727",
+        "relevance": 0.8500000000000001
+      },
+      {
+        "file": "/home/sahon/Desktop/langchainjs-main/libs/langchain-core/src/prompts/chat.ts",
+        "lines": "696-730",
+        "relevance": 0.8500000000000001
+      },
+      {
+        "file": "/home/sahon/Desktop/langchainjs-main/libs/langchain-core/src/prompts/chat.ts",
+        "lines": "711-745",
+        "relevance": 0.8500000000000001
+      },
+      {
+        "file": "/home/sahon/Desktop/langchainjs-main/libs/langchain-core/src/prompts/chat.ts",
+        "lines": "717-751",
+        "relevance": 0.8500000000000001
+      },
+      {
+        "file": "/home/sahon/Desktop/langchainjs-main/libs/langchain-core/src/prompts/chat.ts",
+        "lines": "719-753",
+        "relevance": 0.8500000000000001
+      },
+      {
+        "file": "/home/sahon/Desktop/langchainjs-main/libs/langchain-core/src/prompts/chat.ts",
+        "lines": "722-756",
+        "relevance": 0.8500000000000001
+      },
+      {
+        "file": "/home/sahon/Desktop/langchainjs-main/libs/langchain-core/src/prompts/chat.ts",
+        "lines": "728-762",
+        "relevance": 0.8500000000000001
+      },
+      {
+        "file": "/home/sahon/Desktop/langchainjs-main/libs/langchain-core/src/prompts/chat.ts",
+        "lines": "734-768",
+        "relevance": 0.8500000000000001
+      },
+      {
+        "file": "/home/sahon/Desktop/langchainjs-main/libs/langchain-core/src/prompts/chat.ts",
+        "lines": "737-771",
+        "relevance": 0.8500000000000001
+      },
+      {
+        "file": "/home/sahon/Desktop/langchainjs-main/libs/langchain-core/src/prompts/chat.ts",
+        "lines": "740-774",
+        "relevance": 0.8500000000000001
+      },
+      {
+        "file": "/home/sahon/Desktop/langchainjs-main/libs/langchain-core/src/prompts/chat.ts",
+        "lines": "909-943",
+        "relevance": 0.8500000000000001
+      },
+      {
+        "file": "/home/sahon/Desktop/langchainjs-main/libs/langchain-core/src/prompts/chat.ts",
+        "lines": "910-944",
+        "relevance": 0.8500000000000001
+      },
+      {
+        "file": "/home/sahon/Desktop/langchainjs-main/libs/langchain-core/src/prompts/chat.ts",
+        "lines": "45-79",
+        "relevance": 0.75
+      },
+      {
+        "file": "/home/sahon/Desktop/langchainjs-main/libs/langchain-core/src/prompts/chat.ts",
+        "lines": "247-281",
+        "relevance": 0.75
+      }
+    ],
+    "output_parsers": [
+      {
+        "file": "/home/sahon/Desktop/langchainjs-main/libs/langchain-core/src/output_parsers/structured.ts",
+        "lines": "255-289",
+        "relevance": 0.75
+      },
+      {
+        "file": "/home/sahon/Desktop/langchainjs-main/libs/langchain-core/src/output_parsers/structured.ts",
+        "lines": "258-292",
+        "relevance": 0.75
+      },
+      {
+        "file": "/home/sahon/Desktop/langchainjs-main/libs/langchain-core/src/output_parsers/structured.ts",
+        "lines": "262-296",
+        "relevance": 0.75
+      },
+      {
+        "file": "/home/sahon/Desktop/langchainjs-main/libs/langchain-core/src/output_parsers/json.ts",
+        "lines": "5-39",
+        "relevance": 0.65
+      },
+      {
+        "file": "/home/sahon/Desktop/langchainjs-main/libs/langchain-core/src/output_parsers/json.ts",
+        "lines": "10-44",
+        "relevance": 0.65
+      },
+      {
+        "file": "/home/sahon/Desktop/langchainjs-main/libs/langchain-core/src/output_parsers/structured.ts",
+        "lines": "18-52",
+        "relevance": 0.65
+      },
+      {
+        "file": "/home/sahon/Desktop/langchainjs-main/libs/langchain-core/src/output_parsers/structured.ts",
+        "lines": "26-60",
+        "relevance": 0.65
+      },
+      {
+        "file": "/home/sahon/Desktop/langchainjs-main/libs/langchain-core/src/output_parsers/structured.ts",
+        "lines": "30-64",
+        "relevance": 0.65
+      },
+      {
+        "file": "/home/sahon/Desktop/langchainjs-main/libs/langchain-core/src/output_parsers/structured.ts",
+        "lines": "248-282",
+        "relevance": 0.65
+      },
+      {
+        "file": "/home/sahon/Desktop/langchainjs-main/libs/langchain-core/src/output_parsers/string.ts",
+        "lines": "10-44",
+        "relevance": 0.65
+      },
+      {
+        "file": "/home/sahon/Desktop/langchainjs-main/libs/langchain-core/src/output_parsers/string.ts",
+        "lines": "17-51",
+        "relevance": 0.65
+      },
+      {
+        "file": "/home/sahon/Desktop/langchainjs-main/libs/langchain-core/src/output_parsers/list.ts",
+        "lines": "59-93",
+        "relevance": 0.65
+      },
+      {
+        "file": "/home/sahon/Desktop/langchainjs-main/libs/langchain-core/src/output_parsers/list.ts",
+        "lines": "61-95",
+        "relevance": 0.65
+      },
+      {
+        "file": "/home/sahon/Desktop/langchainjs-main/libs/langchain-core/src/output_parsers/structured.ts",
+        "lines": "136-170",
+        "relevance": 0.55
+      },
+      {
+        "file": "/home/sahon/Desktop/langchainjs-main/libs/langchain-core/src/output_parsers/structured.ts",
+        "lines": "139-173",
+        "relevance": 0.55
+      },
+      {
+        "file": "/home/sahon/Desktop/langchainjs-main/libs/langchain-core/src/output_parsers/structured.ts",
+        "lines": "141-175",
+        "relevance": 0.55
+      },
+      {
+        "file": "/home/sahon/Desktop/langchainjs-main/libs/langchain-core/src/output_parsers/list.ts",
+        "lines": "87-121",
+        "relevance": 0.55
+      },
+      {
+        "file": "/home/sahon/Desktop/langchainjs-main/libs/langchain-core/src/output_parsers/structured.ts",
+        "lines": "264-298",
+        "relevance": 0.5
+      },
+      {
+        "file": "/home/sahon/Desktop/langchainjs-main/libs/langchain-core/src/output_parsers/structured.ts",
+        "lines": "266-300",
+        "relevance": 0.5
+      },
+      {
+        "file": "/home/sahon/Desktop/langchainjs-main/libs/langchain-core/src/output_parsers/structured.ts",
+        "lines": "143-177",
+        "relevance": 0.44999999999999996
+      }
+    ]
+  }
+}
