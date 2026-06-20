@@ -31,7 +31,7 @@ if (fs.existsSync(envPath)) {
 // ============================================================
 // Logger
 // ============================================================
-import { info, error as logError } from "./logger";
+import { logger } from "./logger";
 
 // ============================================================
 // Providers (called via interface, NOT embedded)
@@ -146,8 +146,13 @@ if (DB_TYPE === "sqlite") {
   toolRegistry.register(new ListTablesSqlTool(mysqlAdapter));
   toolRegistry.register(new SampleSqlTool(mysqlAdapter));
 } else if (DB_TYPE === "postgresql") {
-  const connectionString = process.env.DATABASE_URL || "postgresql://root:105585@localhost/phpmyadmin";
-  const pgAdapter = new PostgreSQLAdapter(connectionString);
+  const pgAdapter = new PostgreSQLAdapter({
+    host: process.env.POSTGRES_HOST || "localhost",
+    port: parseInt(process.env.POSTGRES_PORT || "5432", 10),
+    user: process.env.POSTGRES_USER || "postgres",
+    password: process.env.POSTGRES_PASSWORD || "105585",
+    database: process.env.POSTGRES_DATABASE || "zm",
+  });
   toolRegistry.register(new QuerySqlTool(pgAdapter));
   toolRegistry.register(new InfoSqlTool(pgAdapter));
   toolRegistry.register(new ListTablesSqlTool(pgAdapter));
@@ -259,6 +264,7 @@ async function handleRequest(req: http.IncomingMessage, res: http.ServerResponse
 
   const startTime = Date.now();
   const clientIp = (req.headers["x-forwarded-for"] || req.socket.remoteAddress || "unknown") as string;
+  const requestId = logger.newRequestId();
 
   try {
     // ============ HEALTH ============
@@ -273,33 +279,41 @@ async function handleRequest(req: http.IncomingMessage, res: http.ServerResponse
         agents: Object.keys(agents),
         dashboard: "/dashboard",
         logs: "/api/logs",
+        requestId,
       };
       json(res, 200, response);
-      info(req.method || "GET", pathname, 200, Date.now() - startTime, clientIp);
+      logger.success(requestId, req.method || "GET", pathname, 200, Date.now() - startTime, clientIp);
       return;
     }
 
     // ============ API ROUTES ============
     if (pathname.startsWith("/api/")) {
       await apiRouter(req, res);
-      info(req.method || "GET", pathname, res.statusCode || 200, Date.now() - startTime, clientIp);
+      const duration = Date.now() - startTime;
+      if (res.statusCode && res.statusCode >= 400) {
+        logger.failure(requestId, req.method || "GET", pathname, res.statusCode, duration, clientIp);
+      } else {
+        logger.success(requestId, req.method || "GET", pathname, res.statusCode || 200, duration, clientIp);
+      }
       return;
     }
 
     // ============ DASHBOARD ============
     if (pathname === "/dashboard" || pathname.startsWith("/dashboard/")) {
       await serveStatic(req, res, PUBLIC_DIR);
-      info(req.method || "GET", pathname, res.statusCode || 200, Date.now() - startTime, clientIp);
+      logger.success(requestId, req.method || "GET", pathname, res.statusCode || 200, Date.now() - startTime, clientIp);
       return;
     }
 
     // ============ STATIC FILES ============
     await serveStatic(req, res, PUBLIC_DIR);
-    info(req.method || "GET", pathname, res.statusCode || 200, Date.now() - startTime, clientIp);
+    logger.success(requestId, req.method || "GET", pathname, res.statusCode || 200, Date.now() - startTime, clientIp);
   } catch (err) {
     const duration = Date.now() - startTime;
-    logError(req.method || "GET", pathname, 500, duration, clientIp, err instanceof Error ? err.message : String(err));
-    json(res, 500, { error: err instanceof Error ? err.message : "Internal error" });
+    const errMsg = err instanceof Error ? err.message : String(err);
+    const errStack = err instanceof Error ? err.stack : undefined;
+    logger.appError(requestId, req.method || "GET", pathname, clientIp, errMsg, errStack);
+    json(res, 500, { error: errMsg, requestId });
   }
 }
 
@@ -386,5 +400,11 @@ server.listen(PORT, HOST, () => {
   console.log(banner);
 
   // Log startup
-  info("SYSTEM", "startup", 0, 0, "127.0.0.1", `Server started on port ${PORT}`);
+  logger.runtime(`Server started on port ${PORT}`, {
+    host: HOST,
+    port: PORT,
+    providers: providerRegistry.list(),
+    tools: toolRegistry.list().length,
+    agents: Object.keys(agents),
+  });
 });

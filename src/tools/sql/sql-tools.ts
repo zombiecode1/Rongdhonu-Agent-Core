@@ -124,12 +124,32 @@ export class MySQLAdapter implements DatabaseAdapter {
 export class PostgreSQLAdapter implements DatabaseAdapter {
   name = "postgresql";
 
-  constructor(private connectionString: string) {}
+  /**
+   * @param config Either a connection string OR individual host/port/user/password/database params
+   */
+  constructor(
+    private config:
+      | string
+      | { host: string; port: number; user: string; password: string; database: string }
+  ) {}
+
+  private getClientConfig(): { connectionString?: string; host?: string; port?: number; user?: string; password?: string; database?: string } {
+    if (typeof this.config === "string") {
+      return { connectionString: this.config };
+    }
+    return {
+      host: this.config.host,
+      port: this.config.port,
+      user: this.config.user,
+      password: this.config.password,
+      database: this.config.database,
+    };
+  }
 
   async query(sql: string) {
     try {
       const { Client } = await import("pg");
-      const client = new Client({ connectionString: this.connectionString });
+      const client = new Client(this.getClientConfig());
       await client.connect();
       try {
         const result = await client.query(sql);
@@ -141,8 +161,9 @@ export class PostgreSQLAdapter implements DatabaseAdapter {
       } finally {
         await client.end();
       }
-    } catch {
-      throw new Error("pg not installed. Run: npm install pg @types/pg");
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      throw new Error(`PostgreSQL query failed: ${msg}`);
     }
   }
 
