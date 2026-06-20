@@ -15,7 +15,8 @@ import * as path from "path";
 // ============================================================
 // Load .env
 // ============================================================
-const envPath = path.join(__dirname, "..", ".env");
+// Load .env from project root (2 levels up from dist/server/)
+const envPath = path.join(__dirname, "..", "..", ".env");
 if (fs.existsSync(envPath)) {
   for (const line of fs.readFileSync(envPath, "utf-8").split("\n")) {
     const trimmed = line.trim();
@@ -30,13 +31,14 @@ if (fs.existsSync(envPath)) {
 // ============================================================
 // Logger
 // ============================================================
-import { info, error as logError, getRecentLogs } from "./logger";
+import { info, error as logError } from "./logger";
 
 // ============================================================
 // Providers (called via interface, NOT embedded)
 // ============================================================
 import { OpenCodeProvider } from "../src/providers/opencode-provider";
 import { OllamaProvider } from "../src/providers/ollama-provider";
+import { GoogleProvider } from "../src/providers/google-provider";
 import { ProviderRegistry } from "../src/providers/provider-registry";
 
 // ============================================================
@@ -47,6 +49,7 @@ import { ListDirectoryTool, ReadFileTool, WriteFileTool, SearchInFileTool } from
 import { RequestsGetTool, RequestsPostTool } from "../src/tools/http";
 import { WebBaseLoader, HtmlToTextTool } from "../src/tools/web";
 import { DuckDuckGoSearchTool } from "../src/tools/search";
+import { SQLiteAdapter, PostgreSQLAdapter, MySQLAdapter, QuerySqlTool, InfoSqlTool, ListTablesSqlTool, SampleSqlTool } from "../src/tools/sql";
 
 // ============================================================
 // Agent & Supervisor
@@ -85,22 +88,71 @@ const ollamaProvider = new OllamaProvider({
   defaultModel: process.env.OLLAMA_MODEL || "qwen2.5-coder:3b",
 });
 
+// Google Provider (Gemini)
+const googleProvider = new GoogleProvider({
+  name: "google",
+  apiBase: process.env.GOOGLE_API_BASE || "https://generativelanguage.googleapis.com/v1beta",
+  apiKey: process.env.GOOGLE_API_KEY || "",
+  defaultModel: process.env.GOOGLE_MODEL || "gemini-2.0-flash",
+});
+
+// Register providers
 providerRegistry.register(opencodeProvider, 10);
 providerRegistry.register(ollamaProvider, 5);
+providerRegistry.register(googleProvider, 8);
 
 // ============================================================
 // Initialize Tools
 // ============================================================
 const toolRegistry = new ToolRegistry();
+
+// Filesystem Tools
 toolRegistry.register(new ListDirectoryTool());
 toolRegistry.register(new ReadFileTool());
 toolRegistry.register(new WriteFileTool());
 toolRegistry.register(new SearchInFileTool());
+
+// HTTP Tools
 toolRegistry.register(new RequestsGetTool());
 toolRegistry.register(new RequestsPostTool());
+
+// Web Tools
 toolRegistry.register(new WebBaseLoader());
 toolRegistry.register(new HtmlToTextTool());
+
+// Search Tools
 toolRegistry.register(new DuckDuckGoSearchTool());
+
+// SQL Tools - Database Configuration
+const DB_TYPE = process.env.DB_TYPE || "sqlite";
+
+if (DB_TYPE === "sqlite") {
+  const dbPath = process.env.SQLITE_DB_PATH || "./data/database.db";
+  const sqliteAdapter = new SQLiteAdapter(dbPath);
+  toolRegistry.register(new QuerySqlTool(sqliteAdapter));
+  toolRegistry.register(new InfoSqlTool(sqliteAdapter));
+  toolRegistry.register(new ListTablesSqlTool(sqliteAdapter));
+  toolRegistry.register(new SampleSqlTool(sqliteAdapter));
+} else if (DB_TYPE === "mysql") {
+  const mysqlAdapter = new MySQLAdapter({
+    host: process.env.MYSQL_HOST || "localhost",
+    port: parseInt(process.env.MYSQL_PORT || "3306", 10),
+    user: process.env.MYSQL_USER || "root",
+    password: process.env.MYSQL_PASSWORD || "105585",
+    database: process.env.MYSQL_DATABASE || "zombiecoder",
+  });
+  toolRegistry.register(new QuerySqlTool(mysqlAdapter));
+  toolRegistry.register(new InfoSqlTool(mysqlAdapter));
+  toolRegistry.register(new ListTablesSqlTool(mysqlAdapter));
+  toolRegistry.register(new SampleSqlTool(mysqlAdapter));
+} else if (DB_TYPE === "postgresql") {
+  const connectionString = process.env.DATABASE_URL || "postgresql://root:105585@localhost/phpmyadmin";
+  const pgAdapter = new PostgreSQLAdapter(connectionString);
+  toolRegistry.register(new QuerySqlTool(pgAdapter));
+  toolRegistry.register(new InfoSqlTool(pgAdapter));
+  toolRegistry.register(new ListTablesSqlTool(pgAdapter));
+  toolRegistry.register(new SampleSqlTool(pgAdapter));
+}
 
 // ============================================================
 // Initialize Agents
@@ -114,7 +166,6 @@ Use tools when you need to read files or search for information.`,
     tools: toolRegistry,
     maxIterations: 5,
   }),
-
   developer: new AgentExecutor({
     name: "DevelopmentEngineerAgent",
     systemPrompt: `You are a senior software engineer.
@@ -123,7 +174,6 @@ Use tools to read/write files when needed.`,
     tools: toolRegistry,
     maxIterations: 5,
   }),
-
   qa: new AgentExecutor({
     name: "QualityAssuranceAgent",
     systemPrompt: `You are a QA specialist.
@@ -132,7 +182,6 @@ Be thorough and evidence-based.`,
     tools: toolRegistry,
     maxIterations: 5,
   }),
-
   docs: new AgentExecutor({
     name: "DocumentationAgent",
     systemPrompt: `You are a technical documentation specialist.
@@ -141,7 +190,6 @@ Use tools to read files for documentation.`,
     tools: toolRegistry,
     maxIterations: 3,
   }),
-
   ops: new AgentExecutor({
     name: "OperationsAgent",
     systemPrompt: `You are a DevOps specialist.
@@ -176,6 +224,7 @@ const apiRouter = createApiRouter({
   supervisor,
   opencodeProvider,
   ollamaProvider,
+  googleProvider,
 });
 
 // ============================================================
@@ -194,7 +243,7 @@ const MIME: Record<string, string> = {
 // ============================================================
 // Request Handler
 // ============================================================
-async function handleRequest(req: http.IncomingMessage, res: http.ServerResponse): Promise<void> {
+async function handleRequest(req: http.IncomingMessage, res: http.ServerResponse) {
   const url = new URL(req.url || "/", `http://${req.headers.host}`);
   const pathname = url.pathname;
 
@@ -247,7 +296,6 @@ async function handleRequest(req: http.IncomingMessage, res: http.ServerResponse
     // ============ STATIC FILES ============
     await serveStatic(req, res, PUBLIC_DIR);
     info(req.method || "GET", pathname, res.statusCode || 200, Date.now() - startTime, clientIp);
-
   } catch (err) {
     const duration = Date.now() - startTime;
     logError(req.method || "GET", pathname, 500, duration, clientIp, err instanceof Error ? err.message : String(err));
@@ -258,13 +306,19 @@ async function handleRequest(req: http.IncomingMessage, res: http.ServerResponse
 // ============================================================
 // Static File Server
 // ============================================================
-async function serveStatic(req: http.IncomingMessage, res: http.ServerResponse, baseDir: string): Promise<void> {
+async function serveStatic(req: http.IncomingMessage, res: http.ServerResponse, baseDir: string) {
   const url = new URL(req.url || "/", `http://${req.headers.host}`);
-  let filePath = path.join(baseDir, url.pathname === "/dashboard" ? "index.html" : url.pathname === "/" ? "index.html" : url.pathname);
+  let filePath = path.join(
+    baseDir,
+    url.pathname === "/dashboard"
+      ? "index.html"
+      : url.pathname === "/"
+        ? "index.html"
+        : url.pathname
+  );
 
   // Security: prevent directory traversal
-  const resolvedPath = path.resolve(filePath);
-  if (!resolvedPath.startsWith(baseDir)) {
+  if (!filePath.startsWith(baseDir)) {
     res.writeHead(403);
     res.end("Forbidden");
     return;
@@ -280,7 +334,6 @@ async function serveStatic(req: http.IncomingMessage, res: http.ServerResponse, 
     const ext = path.extname(filePath).toLowerCase();
     const contentType = MIME[ext] || "application/octet-stream";
     const content = await fs.promises.readFile(filePath);
-
     res.writeHead(200, { "Content-Type": contentType });
     res.end(content);
   } catch {
@@ -301,7 +354,6 @@ function json(res: http.ServerResponse, status: number, data: unknown) {
 // Start Server
 // ============================================================
 const server = http.createServer(handleRequest);
-
 server.listen(PORT, HOST, () => {
   const banner = `
 ╔══════════════════════════════════════════════════════════════╗

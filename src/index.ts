@@ -30,7 +30,7 @@ export { WebBaseLoader, HtmlToTextTool } from "./tools/web";
 export { DuckDuckGoSearchTool, TavilySearchTool } from "./tools/search";
 
 // SQL Tools
-export { SQLiteAdapter, PostgreSQLAdapter, QuerySqlTool, InfoSqlTool, ListTablesSqlTool, SampleSqlTool } from "./tools/sql";
+export { SQLiteAdapter, PostgreSQLAdapter, MySQLAdapter, QuerySqlTool, InfoSqlTool, ListTablesSqlTool, SampleSqlTool } from "./tools/sql";
 export type { DatabaseAdapter } from "./tools/sql";
 
 // Agent

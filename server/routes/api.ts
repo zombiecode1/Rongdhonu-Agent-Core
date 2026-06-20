@@ -4,31 +4,26 @@
  */
 
 import * as http from "http";
-import * as path from "path";
-import * as fs from "fs";
-
-import { ToolRegistry } from "../../src/tools/tool-registry";
-import { ProviderRegistry } from "../../src/providers/provider-registry";
-import { WebBaseLoader, HtmlToTextTool } from "../../src/tools/web";
-import { DuckDuckGoSearchTool } from "../../src/tools/search";
-import { ListDirectoryTool, ReadFileTool, WriteFileTool, SearchInFileTool } from "../../src/tools/filesystem";
-import { RequestsGetTool, RequestsPostTool } from "../../src/tools/http";
+import { WebBaseLoader } from "../../src/tools/web";
 import { BufferMemory } from "../../src/memory";
-import { JsonOutputParser, StringOutputParser, CommaSeparatedListParser, BooleanOutputParser, NumberOutputParser } from "../../src/parsers";
+import { StringOutputParser, JsonOutputParser, CommaSeparatedListParser, BooleanOutputParser, NumberOutputParser } from "../../src/parsers";
+import type { ToolRegistry } from "../../src/tools/tool-registry";
+import type { ProviderRegistry } from "../../src/providers/provider-registry";
+import type { LLMProvider } from "../../src/llm-interface/provider";
+import type { SupervisorAgent } from "../../src/supervisor";
 
-export interface AgentMap {
-  [key: string]: {
-    run: (llm: any, message: string) => Promise<{ output: string; steps: any[] }>;
-  };
+interface Agents {
+  [key: string]: any;
 }
 
-export interface ApiDeps {
+interface ApiDeps {
   providerRegistry: ProviderRegistry;
   toolRegistry: ToolRegistry;
-  agents: AgentMap;
-  supervisor: { run: (llm: any, message: string) => Promise<{ output: string; history: any[] }> };
-  opencodeProvider: any;
-  ollamaProvider: any;
+  agents: Agents;
+  supervisor: SupervisorAgent;
+  opencodeProvider: LLMProvider;
+  ollamaProvider: LLMProvider;
+  googleProvider?: LLMProvider;
 }
 
 function json(res: http.ServerResponse, status: number, data: unknown) {
@@ -39,15 +34,15 @@ function json(res: http.ServerResponse, status: number, data: unknown) {
 function readBody(req: http.IncomingMessage): Promise<string> {
   return new Promise((resolve) => {
     let body = "";
-    req.on("data", (c) => body += c);
+    req.on("data", (c: Buffer) => (body += c));
     req.on("end", () => resolve(body));
   });
 }
 
 export function createApiRouter(deps: ApiDeps) {
-  const { providerRegistry, toolRegistry, agents, supervisor, opencodeProvider, ollamaProvider } = deps;
+  const { providerRegistry, toolRegistry, agents, supervisor, opencodeProvider, ollamaProvider, googleProvider } = deps;
 
-  return async (req: http.IncomingMessage, res: http.ServerResponse): Promise<void> => {
+  return async (req: http.IncomingMessage, res: http.ServerResponse) => {
     const url = new URL(req.url || "/", `http://${req.headers.host}`);
     const pathname = url.pathname;
 
@@ -113,18 +108,27 @@ export function createApiRouter(deps: ApiDeps) {
     if (pathname === "/api/chat" && req.method === "POST") {
       const body = JSON.parse(await readBody(req));
       const { agent: agentName = "developer", message, provider: providerName } = body;
-      if (!message) { json(res, 400, { error: "message required" }); return; }
+      if (!message) {
+        json(res, 400, { error: "message required" });
+        return;
+      }
       const executor = agents[agentName];
-      if (!executor) { json(res, 404, { error: `Unknown agent: ${agentName}`, available: Object.keys(agents) }); return; }
+      if (!executor) {
+        json(res, 404, { error: `Unknown agent: ${agentName}`, available: Object.keys(agents) });
+        return;
+      }
       const llm = providerName ? providerRegistry.get(providerName) : opencodeProvider;
-      if (!llm) { json(res, 404, { error: `Provider "${providerName}" not found` }); return; }
+      if (!llm) {
+        json(res, 404, { error: `Provider "${providerName}" not found` });
+        return;
+      }
       try {
         const result = await executor.run(llm, message);
         json(res, 200, {
           agent: agentName,
           provider: llm.name,
           output: result.output,
-          steps: result.steps.map((s) => ({ action: s.action, result: s.result?.substring(0, 300) })),
+          steps: result.steps.map((s: any) => ({ action: s.action, result: s.result?.substring(0, 300) })),
         });
       } catch (e) {
         json(res, 500, { error: e instanceof Error ? e.message : String(e) });
@@ -136,9 +140,15 @@ export function createApiRouter(deps: ApiDeps) {
     if (pathname === "/api/supervisor" && req.method === "POST") {
       const body = JSON.parse(await readBody(req));
       const { message, provider: providerName } = body;
-      if (!message) { json(res, 400, { error: "message required" }); return; }
+      if (!message) {
+        json(res, 400, { error: "message required" });
+        return;
+      }
       const llm = providerName ? providerRegistry.get(providerName) : opencodeProvider;
-      if (!llm) { json(res, 404, { error: `Provider "${providerName}" not found` }); return; }
+      if (!llm) {
+        json(res, 404, { error: `Provider "${providerName}" not found` });
+        return;
+      }
       try {
         const result = await supervisor.run(llm, message);
         json(res, 200, { output: result.output, history: result.history });
@@ -151,8 +161,11 @@ export function createApiRouter(deps: ApiDeps) {
     // POST /api/parsers — test parsers
     if (pathname === "/api/parsers" && req.method === "POST") {
       const body = JSON.parse(await readBody(req));
-      const { text, parserType = body.parser || "string" } = body;
-      if (!text) { json(res, 400, { error: "text required" }); return; }
+      const { text, parserType = "string" } = body;
+      if (!text) {
+        json(res, 400, { error: "text required" });
+        return;
+      }
       const parsers: Record<string, any> = {
         string: new StringOutputParser(),
         json: new JsonOutputParser(),
@@ -161,12 +174,15 @@ export function createApiRouter(deps: ApiDeps) {
         number: new NumberOutputParser(),
       };
       const parser = parsers[parserType];
-      if (!parser) { json(res, 404, { error: `Unknown parser: ${parserType}`, available: Object.keys(parsers) }); return; }
+      if (!parser) {
+        json(res, 404, { error: `Unknown parser: ${parserType}`, available: Object.keys(parsers) });
+        return;
+      }
       try {
         const result = await parser.parse(text);
-        json(res, 200, { parser: parserType, success: true, output: result.output });
+        json(res, 200, { parser: parserType, success: result.success, output: result.output, error: result.error });
       } catch (e) {
-        json(res, 200, { parser: parserType, success: false, error: e instanceof Error ? e.message : String(e) });
+        json(res, 500, { error: e instanceof Error ? e.message : String(e) });
       }
       return;
     }
@@ -175,11 +191,10 @@ export function createApiRouter(deps: ApiDeps) {
     if (pathname === "/api/memory" && req.method === "POST") {
       const body = JSON.parse(await readBody(req));
       const { action = "get", human, ai } = body;
-      // Use a singleton memory for the session
-      if (!global.__zombieMemory) {
-        global.__zombieMemory = new BufferMemory();
+      if (!(global as any).__zombieMemory) {
+        (global as any).__zombieMemory = new BufferMemory();
       }
-      const mem: BufferMemory = (global as any).__zombieMemory;
+      const mem = (global as any).__zombieMemory as BufferMemory;
       if (action === "add" && human && ai) {
         mem.addHumanMessage(human);
         mem.addAIMessage(ai);
@@ -190,7 +205,7 @@ export function createApiRouter(deps: ApiDeps) {
 
     // GET /api/logs — show recent logs
     if (pathname === "/api/logs" && req.method === "GET") {
-      const { getRecentLogs } = require("../logger");
+      const { getRecentLogs } = require("./logger");
       const count = parseInt(url.searchParams.get("count") || "100", 10);
       const logs = getRecentLogs(count);
       json(res, 200, { logs });
@@ -211,21 +226,19 @@ export function createApiRouter(deps: ApiDeps) {
 // ============================================================
 // Tests
 // ============================================================
-async function runTests(
-  toolRegistry: ToolRegistry,
-  providerRegistry: ProviderRegistry,
-  agents: AgentMap,
-  ollamaProvider: any
-): Promise<{ summary: string; results: Record<string, { status: string; details?: string; time?: number }> }> {
-  const results: Record<string, { status: string; details?: string; time?: number }> = {};
+async function runTests(toolRegistry: ToolRegistry, providerRegistry: ProviderRegistry, agents: Agents, ollamaProvider: LLMProvider) {
+  const results: Record<string, any> = {};
 
   // Tools test
   let t = Date.now();
   try {
-    const tool = toolRegistry.get("list_directory")!;
+    const tool = toolRegistry.get("list_directory");
+    if (!tool) throw new Error("list_directory tool not found");
     const r = await tool.execute({ path: __dirname });
     results.tools = { status: r.success ? "PASS" : "FAIL", details: r.output.substring(0, 200), time: Date.now() - t };
-  } catch (e) { results.tools = { status: "FAIL", details: String(e), time: Date.now() - t }; }
+  } catch (e) {
+    results.tools = { status: "FAIL", details: String(e), time: Date.now() - t };
+  }
 
   // Web loader test
   t = Date.now();
@@ -233,7 +246,9 @@ async function runTests(
     const loader = new WebBaseLoader();
     const r = await loader.execute({ url: "https://httpbin.org/html" });
     results.web_loader = { status: r.success ? "PASS" : "FAIL", details: r.output.substring(0, 200), time: Date.now() - t };
-  } catch (e) { results.web_loader = { status: "FAIL", details: String(e), time: Date.now() - t }; }
+  } catch (e) {
+    results.web_loader = { status: "FAIL", details: String(e), time: Date.now() - t };
+  }
 
   // Parser test
   t = Date.now();
@@ -241,7 +256,9 @@ async function runTests(
     const parser = new JsonOutputParser();
     const r = await parser.parse('{"status": "ok", "count": 42}');
     results.parser = { status: r.output.status === "ok" ? "PASS" : "FAIL", details: JSON.stringify(r.output), time: Date.now() - t };
-  } catch (e) { results.parser = { status: "FAIL", details: String(e), time: Date.now() - t }; }
+  } catch (e) {
+    results.parser = { status: "FAIL", details: String(e), time: Date.now() - t };
+  }
 
   // Memory test
   t = Date.now();
@@ -250,28 +267,31 @@ async function runTests(
     mem.addHumanMessage("Hello");
     mem.addAIMessage("Hi there");
     results.memory = { status: "PASS", details: mem.getHistoryAsString(), time: Date.now() - t };
-  } catch (e) { results.memory = { status: "FAIL", details: String(e), time: Date.now() - t }; }
+  } catch (e) {
+    results.memory = { status: "FAIL", details: String(e), time: Date.now() - t };
+  }
 
   // Provider health check
   t = Date.now();
   try {
     const health = await providerRegistry.healthCheckAll();
-    const healthSummary = Object.entries(health).map(([name, ok]) => `${name}:${ok ? "ok" : "error"}`).join(", ");
+    const healthSummary = Object.entries(health)
+      .map(([name, ok]) => `${name}:${ok ? "ok" : "error"}`)
+      .join(", ");
     results.providers = { status: "PASS", details: healthSummary, time: Date.now() - t };
-  } catch (e) { results.providers = { status: "FAIL", details: String(e), time: Date.now() - t }; }
+  } catch (e) {
+    results.providers = { status: "FAIL", details: String(e), time: Date.now() - t };
+  }
 
   // Agent test
   t = Date.now();
   try {
     const result = await agents.developer.run(ollamaProvider, "Say hello in one word");
     results.agent = { status: result.output.length > 0 ? "PASS" : "FAIL", details: result.output.substring(0, 200), time: Date.now() - t };
-  } catch (e) { results.agent = { status: "FAIL", details: String(e), time: Date.now() - t }; }
+  } catch (e) {
+    results.agent = { status: "FAIL", details: String(e), time: Date.now() - t };
+  }
 
   const passed = Object.values(results).filter((v) => v.status === "PASS").length;
   return { summary: `${passed}/${Object.keys(results).length} passed`, results };
-}
-
-// Declare global memory for session
-declare global {
-  var __zombieMemory: BufferMemory | undefined;
 }

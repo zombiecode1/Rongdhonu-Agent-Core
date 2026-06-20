@@ -2,7 +2,7 @@
  * ZombieCoder Logger
  *
  * প্রতিটি request log করে — কে, কখন, কোন time-এ, কোন endpoint-এ,
- * কীভাবে (method), কত সময় লেগেছে (duration), IP, response status
+ * কীভাবে (method), কত সময় লেগেছে (duration), IP, response status
  *
  * Log ফরম্যাট: [ISO_TIMESTAMP] LEVEL | METHOD /path | STATUS | ${DURATION}ms | IP | BODY
  * ফাইল: logs/server.log (daily rotation)
@@ -10,8 +10,9 @@
 
 import * as fs from "fs";
 import * as path from "path";
+import * as http from "http";
 
-const LOG_DIR = path.join(__dirname, "..", "logs");
+const LOG_DIR = path.join(__dirname, "..", "..", "logs");
 const LOG_FILE = path.join(LOG_DIR, "server.log");
 
 // Ensure log directory exists
@@ -19,15 +20,13 @@ if (!fs.existsSync(LOG_DIR)) {
   fs.mkdirSync(LOG_DIR, { recursive: true });
 }
 
-export type LogLevel = "INFO" | "WARN" | "ERROR" | "DEBUG";
-
-export interface LogEntry {
+interface LogEntry {
   timestamp: string;
-  level: LogLevel;
+  level: "INFO" | "WARN" | "ERROR";
   method: string;
   path: string;
-  status: number;
-  durationMs: number;
+  status?: number;
+  durationMs?: number;
   ip: string;
   body?: string;
   error?: string;
@@ -45,15 +44,14 @@ function formatLog(entry: LogEntry): string {
     entry.method,
     entry.path,
     "|",
-    entry.status,
+    entry.status ?? "-",
     "|",
-    `${entry.durationMs}ms`,
+    `${entry.durationMs ?? 0}ms`,
     "|",
     entry.ip,
   ];
 
   if (entry.body) {
-    // Truncate long bodies
     const b = entry.body.length > 500 ? entry.body.substring(0, 500) + "..." : entry.body;
     parts.push("|", b);
   }
@@ -65,7 +63,7 @@ function formatLog(entry: LogEntry): string {
   return parts.join(" ");
 }
 
-function writeToFile(line: string): void {
+function writeToFile(line: string) {
   try {
     fs.appendFileSync(LOG_FILE, line + "\n");
   } catch {
@@ -73,7 +71,7 @@ function writeToFile(line: string): void {
   }
 }
 
-function writeToConsole(entry: LogEntry, line: string): void {
+function writeToConsole(entry: LogEntry, line: string) {
   if (entry.level === "ERROR") {
     console.error(line);
   } else if (entry.level === "WARN") {
@@ -83,18 +81,18 @@ function writeToConsole(entry: LogEntry, line: string): void {
   }
 }
 
-export function log(entry: LogEntry): void {
+export function log(entry: LogEntry) {
   const line = formatLog(entry);
   writeToFile(line);
   writeToConsole(entry, line);
 }
 
-export function info(method: string, path: string, status: number, durationMs: number, ip: string, body?: string): void {
+export function info(method: string, logPath: string, status: number, durationMs: number, ip: string, body?: string) {
   log({
     timestamp: getTimestamp(),
     level: "INFO",
     method,
-    path,
+    path: logPath,
     status,
     durationMs,
     ip,
@@ -102,83 +100,72 @@ export function info(method: string, path: string, status: number, durationMs: n
   });
 }
 
-export function warn(method: string, path: string, status: number, durationMs: number, ip: string, error: string): void {
+export function warn(method: string, logPath: string, status: number, durationMs: number, ip: string, errMsg?: string) {
   log({
     timestamp: getTimestamp(),
     level: "WARN",
     method,
-    path,
+    path: logPath,
     status,
     durationMs,
     ip,
-    error,
+    error: errMsg,
   });
 }
 
-export function error(method: string, path: string, status: number, durationMs: number, ip: string, error: string): void {
+export function error(method: string, logPath: string, status: number, durationMs: number, ip: string, errMsg?: string) {
   log({
     timestamp: getTimestamp(),
     level: "ERROR",
     method,
-    path,
+    path: logPath,
     status,
     durationMs,
     ip,
-    error,
+    error: errMsg,
   });
 }
 
 // HTTP middleware wrapper
-export function createLogMiddleware(
-  handler: (req: any, res: any, logEntry: Partial<LogEntry>) => Promise<void>
-) {
-  return async (req: any, res: any): Promise<void> => {
+export function createLogMiddleware(handler: (req: http.IncomingMessage, res: http.ServerResponse, logEntry: Partial<LogEntry>) => Promise<void>) {
+  return async (req: http.IncomingMessage, res: http.ServerResponse) => {
     const start = Date.now();
     const logEntry: Partial<LogEntry> = {
       timestamp: getTimestamp(),
-      method: req.method,
+      method: req.method || "GET",
       path: req.url || "/",
-      ip: req.headers?.["x-forwarded-for"] || req.socket?.remoteAddress || "unknown",
+      ip: (req.headers?.["x-forwarded-for"] || req.socket?.remoteAddress || "unknown") as string,
     };
 
-    // Capture body for POST/PUT
     if (req.method === "POST" || req.method === "PUT") {
       const body = await readBody(req);
       logEntry.body = body;
-      req.body = body;
+      (req as any).body = body;
     }
 
     try {
       await handler(req, res, logEntry);
-
       const duration = Date.now() - start;
       logEntry.status = res.statusCode || 200;
       logEntry.durationMs = duration;
 
-      if (res.statusCode >= 500) {
-        log({
-          ...logEntry as LogEntry,
-          level: "ERROR",
-        });
-      } else if (res.statusCode >= 400) {
-        log({
-          ...logEntry as LogEntry,
-          level: "WARN",
-        });
+      if (res.statusCode && res.statusCode >= 500) {
+        log({ ...logEntry, level: "ERROR" } as LogEntry);
+      } else if (res.statusCode && res.statusCode >= 400) {
+        log({ ...logEntry, level: "WARN" } as LogEntry);
       } else {
-        log({
-          ...logEntry as LogEntry,
-          level: "INFO",
-        });
+        log({ ...logEntry, level: "INFO" } as LogEntry);
       }
     } catch (err) {
       const duration = Date.now() - start;
       log({
-        ...logEntry as LogEntry,
         timestamp: getTimestamp(),
         level: "ERROR",
+        method: logEntry.method || "UNKNOWN",
+        path: logEntry.path || "/",
         status: 500,
         durationMs: duration,
+        ip: logEntry.ip || "unknown",
         error: err instanceof Error ? err.message : String(err),
       });
       throw err;
@@ -197,11 +184,11 @@ export function getRecentLogs(count = 100): string[] {
   }
 }
 
-function readBody(req: any): Promise<string> {
+function readBody(req: http.IncomingMessage): Promise<string> {
   return new Promise((resolve) => {
     let body = "";
     if (typeof req.on === "function") {
-      req.on("data", (c: string) => body += c);
+      req.on("data", (c: Buffer) => (body += c));
       req.on("end", () => resolve(body));
     } else {
       resolve("");

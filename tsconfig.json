@@ -17,6 +17,6 @@
     "inlineSourceMap": true,
     "inlineSources": true
   },
-  "include": ["src/**/*.ts", "server/**/*.ts"],
+  "include": ["src/**/*.ts", "server.ts", "server/**/*.ts"],
   "exclude": ["node_modules", "dist", "**/*.test.ts"]
 }

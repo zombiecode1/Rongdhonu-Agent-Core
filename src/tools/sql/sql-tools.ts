@@ -65,6 +65,60 @@ export class SQLiteAdapter implements DatabaseAdapter {
 }
 
 // ============================================================
+// MySQL/MariaDB Adapter (PHPMyAdmin compatible)
+// ============================================================
+export class MySQLAdapter implements DatabaseAdapter {
+  name = "mysql";
+
+  constructor(private config: { host: string; port: number; user: string; password: string; database: string }) {}
+
+  private async getConnection() {
+    try {
+      const mysql = await import("mysql2/promise");
+      const conn = await mysql.createConnection({
+        host: this.config.host,
+        port: this.config.port,
+        user: this.config.user,
+        password: this.config.password,
+        database: this.config.database,
+      });
+      return conn;
+    } catch {
+      throw new Error("mysql2 not installed. Run: npm install mysql2");
+    }
+  }
+
+  async query(sql: string) {
+    const conn = await this.getConnection();
+    try {
+      const [rows, fields] = await conn.execute(sql);
+      const columns = Array.isArray(fields) ? fields.map((f: any) => f.name) : [];
+      const data = Array.isArray(rows) ? rows as any[] : [];
+      return {
+        columns,
+        rows: data.map((r: any) => Object.values(r)),
+      };
+    } finally {
+      await conn.end();
+    }
+  }
+
+  async getTableNames() {
+    const result = await this.query("SHOW TABLES");
+    return result.rows.map((r) => String(r[0]));
+  }
+
+  async getTableSchema(tableName: string) {
+    const result = await this.query(`DESCRIBE \`${tableName}\``);
+    return result.rows.map((r: any[]) => `${r[0]} (${r[1]})${r[2] === "NO" ? " NOT NULL" : ""}${r[3] === "PRI" ? " PRIMARY KEY" : ""}`).join(", ");
+  }
+
+  async getTableSample(tableName: string, limit = 3) {
+    return this.query(`SELECT * FROM \`${tableName}\` LIMIT ${limit}`);
+  }
+}
+
+// ============================================================
 // PostgreSQL Adapter
 // ============================================================
 export class PostgreSQLAdapter implements DatabaseAdapter {

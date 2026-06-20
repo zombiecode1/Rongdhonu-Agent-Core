@@ -1,6 +1,7 @@
 export {
   SQLiteAdapter,
   PostgreSQLAdapter,
+  MySQLAdapter,
   QuerySqlTool,
   InfoSqlTool,
   ListTablesSqlTool,
