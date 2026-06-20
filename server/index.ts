@@ -277,11 +277,29 @@ async function handleRequest(req: http.IncomingMessage, res: http.ServerResponse
         providers: providerRegistry.list(),
         tools: toolRegistry.list().map((t) => t.name),
         agents: Object.keys(agents),
+        pages: { login: "/login", register: "/register", admin: "/admin" },
         dashboard: "/dashboard",
         logs: "/api/logs",
         requestId,
       };
       json(res, 200, response);
+      logger.success(requestId, req.method || "GET", pathname, 200, Date.now() - startTime, clientIp);
+      return;
+    }
+
+    // ============ PAGE ROUTES ============
+    if (pathname === "/login") {
+      await serveFile(res, path.join(PUBLIC_DIR, "login.html"));
+      logger.success(requestId, req.method || "GET", pathname, 200, Date.now() - startTime, clientIp);
+      return;
+    }
+    if (pathname === "/register") {
+      await serveFile(res, path.join(PUBLIC_DIR, "register.html"));
+      logger.success(requestId, req.method || "GET", pathname, 200, Date.now() - startTime, clientIp);
+      return;
+    }
+    if (pathname === "/admin") {
+      await serveFile(res, path.join(PUBLIC_DIR, "admin.html"));
       logger.success(requestId, req.method || "GET", pathname, 200, Date.now() - startTime, clientIp);
       return;
     }
@@ -353,6 +371,22 @@ async function serveStatic(req: http.IncomingMessage, res: http.ServerResponse, 
   } catch {
     res.writeHead(404);
     res.end("Not Found");
+  }
+}
+
+/**
+ * Serve a single file directly (for page routes)
+ */
+async function serveFile(res: http.ServerResponse, filePath: string) {
+  try {
+    const content = await fs.promises.readFile(filePath);
+    const ext = path.extname(filePath).toLowerCase();
+    const contentType = MIME[ext] || "application/octet-stream";
+    res.writeHead(200, { "Content-Type": contentType });
+    res.end(content);
+  } catch {
+    res.writeHead(404);
+    res.end("Page not found");
   }
 }
 

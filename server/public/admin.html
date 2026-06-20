@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Dashboard — ZombieCoder Agent Workstation</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #0a0a0a; color: #e0e0e0; min-height: 100vh; }
+    .header { background: #1a1a2e; border-bottom: 1px solid #16213e; padding: 16px 24px; display: flex; justify-content: space-between; align-items: center; }
+    .header h1 { color: #00ff88; font-size: 20px; }
+    .header .user-info { display: flex; align-items: center; gap: 16px; }
+    .header .user-info span { color: #aaa; font-size: 14px; }
+    .header .user-info .role { color: #00ff88; font-weight: bold; }
+    .btn { padding: 8px 16px; border: none; border-radius: 6px; cursor: pointer; font-size: 13px; font-weight: bold; transition: all 0.2s; }
+    .btn-primary { background: #00ff88; color: #000; }
+    .btn-primary:hover { background: #00cc6a; }
+    .btn-danger { background: #ff4444; color: #fff; }
+    .btn-danger:hover { background: #cc3333; }
+    .btn-secondary { background: #30363d; color: #e0e0e0; }
+    .btn-secondary:hover { background: #404549; }
+
+    .container { padding: 24px; max-width: 1200px; margin: 0 auto; }
+
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 24px; }
+    .stat-card { background: #1a1a2e; border: 1px solid #16213e; border-radius: 10px; padding: 20px; }
+    .stat-card h3 { color: #888; font-size: 13px; text-transform: uppercase; margin-bottom: 8px; }
+    .stat-card .value { color: #00ff88; font-size: 28px; font-weight: bold; }
+
+    .section { background: #1a1a2e; border: 1px solid #16213e; border-radius: 10px; padding: 24px; margin-bottom: 24px; }
+    .section h2 { color: #00ff88; font-size: 18px; margin-bottom: 16px; }
+
+    .chat-box { display: flex; flex-direction: column; gap: 12px; }
+    .chat-input { display: flex; gap: 8px; }
+    .chat-input input { flex: 1; padding: 12px 16px; background: #0d1117; border: 1px solid #30363d; border-radius: 8px; color: #e0e0e0; font-size: 14px; outline: none; }
+    .chat-input input:focus { border-color: #00ff88; }
+    .chat-input select { padding: 12px; background: #0d1117; border: 1px solid #30363d; border-radius: 8px; color: #e0e0e0; font-size: 14px; }
+    .chat-messages { max-height: 400px; overflow-y: auto; padding: 16px; background: #0d1117; border-radius: 8px; min-height: 200px; }
+    .msg { margin-bottom: 12px; padding: 12px; border-radius: 8px; }
+    .msg-user { background: #16213e; border-left: 3px solid #00ff88; }
+    .msg-agent { background: #1a1a2e; border-left: 3px solid #888; }
+    .msg .sender { font-size: 12px; color: #888; margin-bottom: 4px; }
+    .msg .text { font-size: 14px; line-height: 1.5; white-space: pre-wrap; }
+
+    .logs { max-height: 300px; overflow-y: auto; font-family: 'Courier New', monospace; font-size: 12px; background: #0d1117; padding: 16px; border-radius: 8px; }
+    .log-entry { margin-bottom: 4px; }
+    .log-success { color: #00ff88; }
+    .log-failure { color: #ff4444; }
+    .log-info { color: #888; }
+
+    .no-auth { text-align: center; padding: 60px 20px; }
+    .no-auth h2 { color: #ff4444; margin-bottom: 16px; }
+    .no-auth p { color: #888; margin-bottom: 20px; }
+
+    .loading { text-align: center; padding: 20px; color: #888; }
+    .spinner { display: inline-block; width: 24px; height: 24px; border: 3px solid #30363d; border-top-color: #00ff88; border-radius: 50%; animation: spin 0.8s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+  <!-- Header -->
+  <div class="header">
+    <h1>🧟 ZombieCoder Admin</h1>
+    <div class="user-info" id="userInfo">
+      <span>Loading...</span>
+    </div>
+  </div>
+
+  <!-- Content -->
+  <div class="container" id="mainContent">
+    <div class="loading"><div class="spinner"></div> Checking authentication...</div>
+  </div>
+
+  <script>
+    // ============================================================
+    // Auth Check
+    // ============================================================
+    const token = localStorage.getItem('accessToken');
+    const userStr = localStorage.getItem('user');
+    let user = null;
+
+    if (!token || !userStr) {
+      showNoAuth();
+    } else {
+      try {
+        user = JSON.parse(userStr);
+        showDashboard();
+      } catch {
+        showNoAuth();
+      }
+    }
+
+    function showNoAuth() {
+      document.getElementById('mainContent').innerHTML = `
+        <div class="no-auth">
+          <h2>🔒 Authentication Required</h2>
+          <p>You need to login to access the admin dashboard.</p>
+          <a href="/login" class="btn btn-primary" style="text-decoration:none; display:inline-block;">Login</a>
+          <a href="/register" class="btn btn-secondary" style="text-decoration:none; display:inline-block; margin-left:8px;">Register</a>
+        </div>
+      `;
+    }
+
+    function showDashboard() {
+      document.getElementById('userInfo').innerHTML = `
+        <span>Welcome, <strong>${user.display_name || user.username}</strong></span>
+        <span class="role">[${user.role}]</span>
+        <button class="btn btn-danger" onclick="logout()">Logout</button>
+      `;
+
+      document.getElementById('mainContent').innerHTML = `
+        <!-- Stats -->
+        <div class="stats" id="statsSection">
+          <div class="stat-card"><h3>Providers</h3><div class="value" id="providerCount">-</div></div>
+          <div class="stat-card"><h3>Tools</h3><div class="value" id="toolCount">-</div></div>
+          <div class="stat-card"><h3>Agents</h3><div class="value" id="agentCount">-</div></div>
+          <div class="stat-card"><h3>Uptime</h3><div class="value" id="uptime">-</div></div>
+        </div>
+
+        <!-- Chat -->
+        <div class="section">
+          <h2>💬 Agent Chat</h2>
+          <div class="chat-box">
+            <div class="chat-input">
+              <select id="agentSelect">
+                <option value="developer">Developer</option>
+                <option value="architect">Architect</option>
+                <option value="qa">QA</option>
+                <option value="docs">Docs</option>
+                <option value="ops">Ops</option>
+              </select>
+              <input type="text" id="chatInput" placeholder="Type your message..." onkeydown="if(event.key==='Enter')sendMessage()">
+              <button class="btn btn-primary" onclick="sendMessage()">Send</button>
+            </div>
+            <div class="chat-messages" id="chatMessages">
+              <div class="msg msg-agent"><div class="sender">System</div><div class="text">Select an agent and start chatting. Agents use Google Gemini or Ollama as backend.</div></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Logs -->
+        <div class="section">
+          <h2>📋 Recent Logs</h2>
+          <div style="margin-bottom:12px;">
+            <button class="btn btn-secondary" onclick="loadLogs('success')">Success</button>
+            <button class="btn btn-secondary" onclick="loadLogs('failure')">Failure</button>
+            <button class="btn btn-secondary" onclick="loadLogs('audit')">Audit</button>
+            <button class="btn btn-secondary" onclick="loadLogs()">All</button>
+          </div>
+          <div class="logs" id="logsContainer">Loading logs...</div>
+        </div>
+      `;
+
+      loadStats();
+      loadLogs();
+    }
+
+    // ============================================================
+    // API Helpers
+    // ============================================================
+    async function apiCall(url, options = {}) {
+      const headers = { 'Content-Type': 'application/json', ...options.headers };
+      if (token) headers['Authorization'] = `Bearer ${token}`;
+      return fetch(url, { ...options, headers });
+    }
+
+    // ============================================================
+    // Stats
+    // ============================================================
+    async function loadStats() {
+      try {
+        const res = await apiCall('/health');
+        const data = await res.json();
+        document.getElementById('providerCount').textContent = data.providers?.length || 0;
+        document.getElementById('toolCount').textContent = data.tools?.length || 0;
+        document.getElementById('agentCount').textContent = data.agents?.length || 0;
+        document.getElementById('uptime').textContent = Math.floor(data.uptime / 60) + 'm';
+      } catch (err) {
+        console.error('Failed to load stats:', err);
+      }
+    }
+
+    // ============================================================
+    // Chat
+    // ============================================================
+    async function sendMessage() {
+      const input = document.getElementById('chatInput');
+      const agent = document.getElementById('agentSelect').value;
+      const message = input.value.trim();
+      if (!message) return;
+
+      const container = document.getElementById('chatMessages');
+      container.innerHTML += `<div class="msg msg-user"><div class="sender">You (${agent})</div><div class="text">${escapeHtml(message)}</div></div>`;
+      input.value = '';
+      container.innerHTML += `<div class="msg msg-agent"><div class="sender">${agent}</div><div class="text"><div class="spinner"></div> Thinking...</div></div>`;
+      container.scrollTop = container.scrollHeight;
+
+      try {
+        const res = await apiCall('/api/chat', {
+          method: 'POST',
+          body: JSON.stringify({ agent, message, provider: 'google' })
+        });
+        const data = await res.json();
+        const lastMsg = container.lastElementChild;
+        if (data.error) {
+          lastMsg.innerHTML = `<div class="sender">${agent}</div><div class="text" style="color:#ff4444;">Error: ${escapeHtml(data.error)}</div>`;
+        } else {
+          lastMsg.innerHTML = `<div class="sender">${agent}${data.isFallback ? ' (fallback)' : ''}</div><div class="text">${escapeHtml(data.output)}</div>`;
+        }
+      } catch (err) {
+        const lastMsg = container.lastElementChild;
+        lastMsg.innerHTML = `<div class="sender">Error</div><div class="text" style="color:#ff4444;">${escapeHtml(err.message)}</div>`;
+      }
+      container.scrollTop = container.scrollHeight;
+    }
+
+    // ============================================================
+    // Logs
+    // ============================================================
+    async function loadLogs(category) {
+      const container = document.getElementById('logsContainer');
+      container.innerHTML = 'Loading...';
+      try {
+        let url = '/api/logs?count=50';
+        if (category) url += `&category=${category}`;
+        const res = await apiCall(url);
+        const data = await res.json();
+        if (data.logs && data.logs.length > 0) {
+          container.innerHTML = data.logs.map(line => {
+            let cls = 'log-info';
+            if (line.includes('"lvl":"INFO"')) cls = 'log-success';
+            else if (line.includes('"lvl":"ERROR"') || line.includes('"lvl":"WARN"')) cls = 'log-failure';
+            try {
+              const obj = JSON.parse(line);
+              return `<div class="log-entry ${cls}">[${obj.ts}] ${obj.lvl} | ${obj.method} ${obj.path} | ${obj.status || '-'} | ${obj.dur || 0}ms | ${obj.ip || '-'}${obj.err ? ' | ERR: ' + obj.err : ''}</div>`;
+            } catch {
+              return `<div class="log-entry ${cls}">${escapeHtml(line)}</div>`;
+            }
+          }).join('');
+        } else {
+          container.innerHTML = '<div class="log-entry log-info">No logs found</div>';
+        }
+      } catch (err) {
+        container.innerHTML = `<div class="log-entry log-failure">Failed to load logs: ${err.message}</div>`;
+      }
+    }
+
+    // ============================================================
+    // Logout
+    // ============================================================
+    function logout() {
+      localStorage.removeItem('accessToken');
+      localStorage.removeItem('refreshToken');
+      localStorage.removeItem('user');
+      window.location.href = '/login';
+    }
+
+    // ============================================================
+    // Helpers
+    // ============================================================
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    // Auto-refresh stats
+    setInterval(loadStats, 30000);
+  </script>
+</body>
+</html>
